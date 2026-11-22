@@ -1,7 +1,11 @@
 let _isLightmode: undefined | boolean = undefined;
 
-function initBrightmode() {
-    setBrightmode(isSystemLightmode());
+function initBrightmode(isLight: boolean | undefined = undefined) {
+    if (isLight == null) {
+        isLight = isSystemLightmode();
+    }
+
+    setBrightmode(isLight);
 
     let toggle = document.querySelector<HTMLElement>('.brightmode-toggle');
     if (toggle) {
