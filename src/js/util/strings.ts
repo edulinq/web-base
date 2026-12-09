@@ -1,5 +1,7 @@
 const WORD_BREAK_RE = /[\-_]+/
 
+type StringCompareFunc = (a: string, b: string) => number;
+
 function stringCompare(a: string, b: string): number {
     return a.localeCompare(b);
 }
@@ -47,6 +49,8 @@ function titleCase(text: string, clean: boolean = true): string {
 }
 
 export {
+    StringCompareFunc,
+
     caseInsensitiveStringCompare,
     cleanText,
     stringCompare,
