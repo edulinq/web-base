@@ -29,6 +29,7 @@ readonly CSS_PATHS=(
     "${SOURCE_DIR}/css/fields.css"
     "${SOURCE_DIR}/css/table.css"
     "${SOURCE_DIR}/css/cards.css"
+    "${SOURCE_DIR}/css/dirlisting.css"
     "${SOURCE_DIR}/css/misc.css"
 )
 

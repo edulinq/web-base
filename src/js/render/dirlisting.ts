@@ -1,0 +1,258 @@
+import * as icons from '../render/icons'
+import * as paths from '../util/paths'
+import * as strings from '../util/strings'
+
+type Base64Data = string;
+
+// The different types of dirents supported by the directory listing.
+enum DirentType {
+    // Directories
+    Dir = 'dir',
+
+    // Regular Files
+    File = 'file',
+
+    // Everything Else
+    Other = 'other',
+}
+
+class Dirent {
+    // The base name of this dirent.
+    name: string;
+
+    // The dirent type (not extension/MIME).
+    type: DirentType;
+
+    constructor(name: string, type: DirentType) {
+        this.name = name;
+        this.type = type;
+    }
+
+    public getIcon(): Element {
+        // TEST - By Dirent Type
+
+        // TEST - By Extension / MIME
+
+        return icons.getElement(icons.FALLBACK_ICON_NAME);
+    }
+
+    public static compare(a: Dirent, b: Dirent): number {
+        return Dirent._compare(a, b, strings.stringCompare);
+    }
+
+    public static caseInsensitiveCompare(a: Dirent, b: Dirent): number {
+        return Dirent._compare(a, b, strings.caseInsensitiveStringCompare);
+    }
+
+    private static _compare(a: Dirent, b: Dirent, stringCompareFunc: strings.StringCompareFunc): number {
+        // Put dirs first.
+        if ((a.type === DirentType.Dir) && (b.type !== DirentType.Dir)) {
+            return -1;
+        } else if ((a.type !== DirentType.Dir) && (b.type === DirentType.Dir)) {
+            return 1;
+        }
+
+        // Everyone else is compared by name.
+        return stringCompareFunc(a.name, b.name);
+    }
+}
+
+// A function for listing the specified directory.
+type ListDirFunc = (path: paths.PosixPath) => Array<Dirent>;
+
+// Read the contents of a file and get the binary content as base64.
+type ReadFileFunc = (path: paths.PosixPath) => Base64Data;
+
+class DirListingOptions {
+    // The root directory to be listed.
+    // The directory listing will make an effort to not list anything outside of root
+    // (but any server should not rely on this).
+    root: paths.PosixPath = '';
+
+    // The function to list a directory.
+    listDirFunc: ListDirFunc | undefined = undefined;
+
+    // The function to read the contents of a file.
+    readFileFunc: ReadFileFunc | undefined = undefined;
+
+    // Cache seen directories.
+    // This option only affects writes to the cache, not reads.
+    cacheDirs: boolean = true;
+
+    // Cache seen files.
+    // This option only affects writes to the cache, not reads.
+    cacheFiles: boolean = false;
+}
+
+// A simple directory listing that shows the contents of some abstract directory.
+// The caller is responsible for supplying functions to get directory/file contents.
+class DirListing {
+    // The element that contains this directory listing.
+    element: HTMLElement;
+
+    // A cache of already expanded directories.
+    dirsCache: Record<paths.PosixPath, Array<Dirent>>;
+
+    // A cache of already read files.
+    filesCache: Record<paths.PosixPath, Base64Data>;
+
+    // The options for this directory listing.
+    options: DirListingOptions;
+
+    constructor(options: DirListingOptions = new DirListingOptions()) {
+        this.options = Object.assign(new DirListingOptions(), options);
+
+        if ((options.root == null) || (paths.normalize(this.options.root).length == 0)) {
+            throw new Error("DirListing root cannot be empty/null.");
+        }
+
+        this.options.root = paths.normalize(this.options.root);
+
+        this.dirsCache = {};
+        this.filesCache = {};
+
+        this.element = this.createContainerElement();
+    }
+
+    clearCache() {
+        this.dirsCache = {};
+        this.filesCache = {};
+    }
+
+    loadDir(path: paths.PosixPath | undefined = undefined) {
+        if (path == null) {
+            path = this.options.root;
+        }
+
+        let crumbs = this.renderCrumbs(path);
+        let body = this.renderDirents(path);
+
+        this.element.replaceChildren(crumbs, body);
+    }
+
+    private renderCrumbs(path: paths.PosixPath): HTMLElement {
+        let self = this;
+
+        let crumbs = document.createElement('div');
+        crumbs.classList.add('breadcrumbs');
+
+        let parts = paths.split(path);
+        for (let i = 0; i < parts.length; i++) {
+            let subpath = paths.rawJoin(parts.slice(0, i + 1));
+
+            let crumb = document.createElement('span');
+            crumb.classList.add('pointer');
+            crumb.textContent = parts[i];
+
+            crumb.addEventListener('click', function(event) {
+                self.loadDir(subpath);
+            });
+
+            crumbs.appendChild(crumb);
+        }
+
+        return crumbs;
+    }
+
+    private renderDirents(path: paths.PosixPath): HTMLElement {
+        let body = document.createElement('div');
+        body.classList.add('dirents');
+
+        for (const dirent of this.readDir(path)) {
+            let icon = this.getIcon(dirent);
+
+            let label = document.createElement('span');
+            label.textContent = dirent.name;
+
+            let item = document.createElement('div');
+            item.replaceChildren(icon, label);
+
+            // TEST - Select
+
+            body.appendChild(item);
+        }
+
+        return body;
+    }
+
+    public getIcon(dirent: Dirent): Element {
+        return dirent.getIcon();
+    }
+
+    // Create the HTML element for the container of this listing.
+    protected createContainerElement(): HTMLElement {
+        let container = document.createElement('div');
+        container.classList.add('edq-dir-listing');
+
+        return container;
+    }
+
+    protected readDir(path: paths.PosixPath): Array<Dirent> {
+        let dirents = this.dirsCache[path];
+        if (dirents != null) {
+            return dirents;
+        }
+
+        if (this.options.listDirFunc == null) {
+            throw new Error("No function found to list directories.");
+        }
+
+        dirents = this.options.listDirFunc(path);
+
+        dirents.sort(Dirent.caseInsensitiveCompare);
+
+        if (this.options.cacheDirs) {
+            this.dirsCache[path] = dirents;
+        }
+
+        return dirents;
+    }
+
+    protected readFile(path: paths.PosixPath): Base64Data {
+        let data = this.filesCache[path];
+        if (data != null) {
+            return data;
+        }
+
+        if (this.options.readFileFunc == null) {
+            throw new Error("No function found to read files.");
+        }
+
+        data = this.options.readFileFunc(path);
+
+        if (this.options.cacheFiles) {
+            this.filesCache[path] = data;
+        }
+
+        return data;
+    }
+}
+
+// A directory listing operating fully from a cache.
+// Attempting to use any path not specified on construction will throw an error.
+class CachedDirListing extends DirListing {
+    constructor(
+        dirs: Record<paths.PosixPath, Array<Dirent>>,
+        files: Record<paths.PosixPath, Base64Data>,
+        options: DirListingOptions = new DirListingOptions(),
+    ) {
+        options.listDirFunc = undefined;
+        options.readFileFunc = undefined;
+
+        super(options);
+
+        this.dirsCache = dirs;
+        this.filesCache = files;
+    }
+}
+
+export {
+    DirentType,
+    Dirent,
+
+    ListDirFunc,
+    ReadFileFunc,
+
+    DirListing,
+    CachedDirListing,
+}

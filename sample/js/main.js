@@ -225,6 +225,28 @@ function loadLoadingBox() {
     document.querySelector('.section-loading').appendChild(container);
 }
 
+function loadDirListing() {
+    let dirListing = new edq.render.dirlisting.CachedDirListing(DIR_LISTING_DIRS, DIR_LISTING_FILES, {root: '/'});
+    dirListing.loadDir();
+
+    document.querySelector('.section-directory-listing').appendChild(dirListing.element);
+}
+
+const DIR_LISTING_DIRS = {
+    '/': [
+        new edq.render.dirlisting.Dirent('abc.txt', edq.render.dirlisting.DirentType.File),
+        new edq.render.dirlisting.Dirent('other-dir', edq.render.dirlisting.DirentType.Dir),
+    ],
+    '/other-dir': [
+        new edq.render.dirlisting.Dirent('foo.txt', edq.render.dirlisting.DirentType.File),
+    ],
+};
+
+const DIR_LISTING_FILES = {
+    '/abc.txt': btoa("abc\n"),
+    '/other-dir/foo.txt': btoa("foo\n"),
+};
+
 function main() {
     edq.render.icons.replacePlaceholders();
 
@@ -239,6 +261,7 @@ function main() {
     loadInputFields();
     loadCards();
     loadLoadingBox();
+    loadDirListing();
 }
 
 const loremIpsum = [

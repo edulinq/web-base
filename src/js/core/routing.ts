@@ -305,9 +305,15 @@ class BreadcrumbRoute extends Route {
 }
 
 // Initialize routing.
-function init() {
+function init(routes: Array<Route> = [], route_on_init: boolean = true) {
+    addRoutes(routes);
+
     currentRequest = undefined;
     window.addEventListener("hashchange", routeFromEvent);
+
+    if (route_on_init) {
+        route();
+    }
 }
 
 // Stop watching for hash changes.
@@ -378,6 +384,10 @@ function route(request: string | RoutingRequest | undefined = undefined, force: 
 
 function addRoute(route: Route) {
     routes.push(route);
+}
+
+function addRoutes(newRoutes: Array<Route>) {
+    routes.push(...newRoutes);
 }
 
 // Clear all added routes.
@@ -466,6 +476,7 @@ export {
     route,
     reload,
     addRoute,
+    addRoutes,
     clearRoutes,
     setNotFound,
     makeRedirectHandler,
