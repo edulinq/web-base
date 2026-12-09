@@ -4,3 +4,11 @@
     height: 1em;
     width: 1em;
 }
+
+.icon-button {
+    cursor: pointer;
+}
+
+.icon-button:hover {
+    filter: brightness(1.25);
+}
