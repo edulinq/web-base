@@ -39,6 +39,9 @@ class Dirent {
         }
 
         let mimeType = mime.EXT_TO_MIME[paths.ext(this.name)];
+        if (mimeType == null) {
+            return icons.getElement('f-empty');
+        }
 
         if (mimeType.startsWith('image/')) {
             return icons.getElement('image');
@@ -77,10 +80,10 @@ class Dirent {
 }
 
 // A function for listing the specified directory.
-type ListDirFunc = (path: paths.PosixPath) => Array<Dirent>;
+type ListDirFunc = (path: paths.PosixPath) => Promise<Array<Dirent>>;
 
 // Read the contents of a file and get the binary content as base64.
-type ReadFileFunc = (path: paths.PosixPath) => Base64Data;
+type ReadFileFunc = (path: paths.PosixPath) => Promise<Base64Data>;
 
 // A handler for clicking on items in the directory listing.
 type ClickHandlerFunc = (dirListing: DirListing, path: paths.PosixPath, dirent: Dirent, event: Event) => void;
@@ -149,14 +152,16 @@ class DirListing {
     }
 
     loadDir(path: paths.PosixPath | undefined = undefined) {
+        let self = this;
+
         if (path == null) {
             path = this.options.root;
         }
 
-        let crumbs = this.renderCrumbs(path);
-        let body = this.renderDirents(path);
-
-        this.element.replaceChildren(crumbs, body);
+        this.renderDirents(path).then(function(body) {
+            let crumbs = self.renderCrumbs(path);
+            self.element.replaceChildren(crumbs, body);
+        });
     }
 
     private renderCrumbs(path: paths.PosixPath): HTMLElement {
@@ -183,13 +188,13 @@ class DirListing {
         return crumbs;
     }
 
-    private renderDirents(path: paths.PosixPath): HTMLElement {
+    private async renderDirents(path: paths.PosixPath): Promise<HTMLElement> {
         let self = this;
 
         let body = document.createElement('div');
         body.classList.add('dirents');
 
-        for (const dirent of this.listDir(path)) {
+        for (const dirent of (await this.listDir(path))) {
             let direntPath = paths.join(path, dirent.name);
             let icon = this.getIcon(dirent);
 
@@ -244,44 +249,48 @@ class DirListing {
         return container;
     }
 
-    protected listDir(path: paths.PosixPath): Array<Dirent> {
+    protected listDir(path: paths.PosixPath): Promise<Array<Dirent>> {
+        let self = this;
+
         let dirents = this.dirsCache[path];
         if (dirents != null) {
-            return dirents;
+            return Promise.resolve(dirents);
         }
 
         if (this.options.listDirFunc == null) {
             throw new Error("No function found to list directories.");
         }
 
-        dirents = this.options.listDirFunc(path);
+        return this.options.listDirFunc(path).then(function(dirents) {
+            dirents.sort(Dirent.caseInsensitiveCompare);
 
-        dirents.sort(Dirent.caseInsensitiveCompare);
+            if (self.options.cacheDirs) {
+                self.dirsCache[path] = dirents;
+            }
 
-        if (this.options.cacheDirs) {
-            this.dirsCache[path] = dirents;
-        }
-
-        return dirents;
+            return dirents;
+        });
     }
 
-    protected readFile(path: paths.PosixPath): Base64Data {
+    protected readFile(path: paths.PosixPath): Promise<Base64Data> {
+        let self = this;
+
         let data = this.filesCache[path];
         if (data != null) {
-            return data;
+            return Promise.resolve(data);
         }
 
         if (this.options.readFileFunc == null) {
             throw new Error("No function found to read files.");
         }
 
-        data = this.options.readFileFunc(path);
+        return this.options.readFileFunc(path).then(function(data) {
+            if (self.options.cacheFiles) {
+                self.filesCache[path] = data;
+            }
 
-        if (this.options.cacheFiles) {
-            this.filesCache[path] = data;
-        }
-
-        return data;
+            return data;
+        });
     }
 }
 

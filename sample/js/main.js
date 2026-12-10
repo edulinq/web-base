@@ -232,7 +232,9 @@ function loadDirListing() {
     resultsContainer.replaceChildren(edq.render.code.block(''));
 
     let fileClickHandler = function(dirListing, path, dirent, event) {
-        resultsContainer.replaceChildren(edq.render.code.block(atob(dirListing.readFile(path))));
+        dirListing.readFile(path).then(function(contents) {
+            resultsContainer.replaceChildren(edq.render.code.block(atob(contents)));
+        });
     };
 
     let dirListing = new edq.render.dirlisting.CachedDirListing(DIR_LISTING_DIRS, DIR_LISTING_FILES, {root: '/', fileClickHandler: fileClickHandler});
