@@ -34,6 +34,12 @@ function dirname(path: PosixPath): PosixPath {
     return parts.join(SEP);
 }
 
+// Get the extension (including the leading period).
+// See splitExt().
+function ext(path: PosixPath): string {
+    return splitExt(path)[1];
+}
+
 function isAbs(path: PosixPath): boolean {
     return normalize(path).startsWith('/');
 }
@@ -99,6 +105,29 @@ function split(path: PosixPath): Array<string> {
     return parts;
 }
 
+// Get the path without extension  and extension (including the leading period) for a path.
+// A two-element array is always returned such that calling `join('')` on the returned value will yield the same normalized path passed in.
+// If there are multiple extension (e.g., `foo.tar.gz`), only the last extension is returned.
+// If a file has no extension (e.g., `my-file`), an empty string is returned.
+function splitExt(path: PosixPath): [PosixPath, string] {
+    path = normalize(path)
+
+    let parts = split(path)
+    let filename = parts[parts.length - 1]
+
+    if ((filename === '.') || (filename === '..')) {
+        return [path, ''];
+    }
+
+    let index = filename.lastIndexOf('.');
+    if (index === -1) {
+        return [path, ''];
+    }
+
+    parts[parts.length - 1] = filename.slice(0, index);
+    return [rawJoin(parts), filename.slice(index, filename.length)];
+}
+
 export {
     SEP,
 
@@ -106,9 +135,11 @@ export {
 
     basename,
     dirname,
+    ext,
     isAbs,
     join,
     normalize,
     rawJoin,
     split,
+    splitExt,
 }

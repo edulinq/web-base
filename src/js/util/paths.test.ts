@@ -152,3 +152,33 @@ describe("paths.rawJoin() base", function() {
         expect(paths.rawJoin(input)).toStrictEqual(expected);
     });
 });
+
+describe("paths.splitExt() base", function() {
+    // [[input, expected], ...]
+    const testCases: Array<[string, [paths.PosixPath, string]]> = [
+        ['', ['', '']],
+        ['/', ['/', '']],
+        ['a', ['a', '']],
+
+        ['.', ['.', '']],
+        ['..', ['..', '']],
+        ['...', ['..', '.']],
+
+        ['a.txt', ['a', '.txt']],
+        ['/a.txt', ['/a', '.txt']],
+        ['a/b.txt', ['a/b', '.txt']],
+        ['/a/b.txt', ['/a/b', '.txt']],
+
+        ['a/../b.txt', ['a/../b', '.txt']],
+        ['/a/./b.txt', ['/a/./b', '.txt']],
+        ['/a/../b.txt', ['/a/../b', '.txt']],
+
+        ['a.', ['a', '.']],
+        ['.a.txt', ['.a', '.txt']],
+        ['a.tar.gz', ['a.tar', '.gz']],
+    ];
+
+    test.each(testCases)("'%s'", function(input, expected) {
+        expect(paths.splitExt(input)).toStrictEqual(expected);
+    });
+});

@@ -1,4 +1,5 @@
 import * as icons from '../render/icons'
+import * as mime from '../util/mime'
 import * as paths from '../util/paths'
 import * as strings from '../util/strings'
 
@@ -29,11 +30,29 @@ class Dirent {
     }
 
     public getIcon(): Element {
-        // TEST - By Dirent Type
+        if (this.type === DirentType.Dir) {
+            return icons.getElement('f-dir');
+        }
 
-        // TEST - By Extension / MIME
+        if (this.type !== DirentType.File) {
+            return icons.getElement('f-unknown');
+        }
 
-        return icons.getElement(icons.FALLBACK_ICON_NAME);
+        let mimeType = mime.EXT_TO_MIME[paths.ext(this.name)];
+
+        if (mimeType.startsWith('image/')) {
+            return icons.getElement('image');
+        }
+
+        if (mimeType.startsWith('image/')) {
+            return icons.getElement('image');
+        }
+
+        if (mimeType.startsWith('application/') || mimeType.endsWith('javascript')) {
+            return icons.getElement('f-tag');
+        }
+
+        return icons.getElement('f-empty');
     }
 
     public static compare(a: Dirent, b: Dirent): number {
