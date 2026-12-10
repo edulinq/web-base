@@ -82,6 +82,9 @@ type ListDirFunc = (path: paths.PosixPath) => Array<Dirent>;
 // Read the contents of a file and get the binary content as base64.
 type ReadFileFunc = (path: paths.PosixPath) => Base64Data;
 
+// A handler for clicking on items in the directory listing.
+type ClickHandlerFunc = (dirListing: DirListing, path: paths.PosixPath, dirent: Dirent, event: Event) => void;
+
 class DirListingOptions {
     // The root directory to be listed.
     // The directory listing will make an effort to not list anything outside of root
@@ -93,6 +96,13 @@ class DirListingOptions {
 
     // The function to read the contents of a file.
     readFileFunc: ReadFileFunc | undefined = undefined;
+
+    // The handler for clicking on a file (any non-directory).
+    fileClickHandler: ClickHandlerFunc | undefined = undefined;
+
+    // The handler for clicking on a directory.
+    // Overriding this will override the default functionality of expanding the selected directory.
+    dirClickHandler: ClickHandlerFunc | undefined = DirListing.defaultDirClickHandler;
 
     // Cache seen directories.
     // This option only affects writes to the cache, not reads.
@@ -174,10 +184,13 @@ class DirListing {
     }
 
     private renderDirents(path: paths.PosixPath): HTMLElement {
+        let self = this;
+
         let body = document.createElement('div');
         body.classList.add('dirents');
 
-        for (const dirent of this.readDir(path)) {
+        for (const dirent of this.listDir(path)) {
+            let direntPath = paths.join(path, dirent.name);
             let icon = this.getIcon(dirent);
 
             let label = document.createElement('span');
@@ -186,12 +199,37 @@ class DirListing {
             let item = document.createElement('div');
             item.replaceChildren(icon, label);
 
-            // TEST - Select
+            // Disable single click.
+            item.addEventListener('click', function(event) {
+                event.stopPropagation();
+            });
+
+            // Register double click.
+            item.addEventListener('dblclick', function(event) {
+                event.stopPropagation();
+
+                let handler = undefined;
+                if (dirent.type == DirentType.Dir) {
+                    handler = self.options.dirClickHandler;
+                } else {
+                    handler = self.options.fileClickHandler;
+                }
+
+                if (handler == null) {
+                    return;
+                }
+
+                handler(self, direntPath, dirent, event);
+            });
 
             body.appendChild(item);
         }
 
         return body;
+    }
+
+    public static defaultDirClickHandler(dirListing: DirListing, path: paths.PosixPath, dirent: Dirent, event: Event) {
+        dirListing.loadDir(path);
     }
 
     public getIcon(dirent: Dirent): Element {
@@ -206,7 +244,7 @@ class DirListing {
         return container;
     }
 
-    protected readDir(path: paths.PosixPath): Array<Dirent> {
+    protected listDir(path: paths.PosixPath): Array<Dirent> {
         let dirents = this.dirsCache[path];
         if (dirents != null) {
             return dirents;

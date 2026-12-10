@@ -226,10 +226,20 @@ function loadLoadingBox() {
 }
 
 function loadDirListing() {
-    let dirListing = new edq.render.dirlisting.CachedDirListing(DIR_LISTING_DIRS, DIR_LISTING_FILES, {root: '/'});
+    let container = document.createElement('div');
+
+    let resultsContainer = document.createElement('div');
+    resultsContainer.replaceChildren(edq.render.code.block(''));
+
+    let fileClickHandler = function(dirListing, path, dirent, event) {
+        resultsContainer.replaceChildren(edq.render.code.block(atob(dirListing.readFile(path))));
+    };
+
+    let dirListing = new edq.render.dirlisting.CachedDirListing(DIR_LISTING_DIRS, DIR_LISTING_FILES, {root: '/', fileClickHandler: fileClickHandler});
     dirListing.loadDir();
 
-    document.querySelector('.section-directory-listing').appendChild(dirListing.element);
+    container.replaceChildren(dirListing.element, resultsContainer);
+    document.querySelector('.section-directory-listing').appendChild(container);
 }
 
 const DIR_LISTING_DIRS = {

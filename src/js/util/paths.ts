@@ -58,7 +58,7 @@ function join(base: PosixPath, ...others: Array<PosixPath>): PosixPath {
             continue;
         }
 
-        path = [path, other].join(SEP);
+        path = normalize([path, other].join(SEP));
     }
 
     return path;

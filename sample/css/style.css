@@ -67,3 +67,13 @@ table.colorscheme .card span {
 .section-loading .loading-box {
     padding: 1em;
 }
+
+.section-directory-listing > div {
+    display: flex;
+    flex-direction: row;
+    gap: 2em;
+}
+
+.section-directory-listing > div > div {
+    flex-grow: 1;
+}
