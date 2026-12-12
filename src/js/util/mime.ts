@@ -1,3 +1,5 @@
+const UNOKNWN_MIME: string = 'application/octet-stream';
+
 // Common extensions mapped to their MIME type.
 // Note that this mapping is not reversible.
 // See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/MIME_types/Common_types
@@ -57,6 +59,7 @@ const EXT_TO_MIME: Record<string, string> = {
     '.sh': 'application/x-sh',
     '.svg': 'image/svg+xml',
     '.tar': 'application/x-tar',
+    '.tex': 'application/x-tex',
     '.tif,': 'image/tiff',
     '.ts': 'video/mp2t',
     '.ttf': 'font/ttf',
@@ -81,6 +84,17 @@ const EXT_TO_MIME: Record<string, string> = {
     '.7z': 'application/x-7z-compressed',
 }
 
+function guess_mime_from_ext(ext: string): string {
+    if (Object.hasOwn(EXT_TO_MIME, ext)) {
+        return EXT_TO_MIME[ext];
+    }
+
+    return UNOKNWN_MIME;
+}
+
 export {
     EXT_TO_MIME,
+    UNOKNWN_MIME,
+
+    guess_mime_from_ext,
 }
