@@ -52,6 +52,7 @@
 .breadcrumbs {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: stretch;
 }
 
