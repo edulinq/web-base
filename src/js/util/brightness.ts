@@ -1,5 +1,22 @@
 let _isLightmode: undefined | boolean = undefined;
 
+type BrightmodeCallback = (isLight: boolean) => void;
+
+let nextID: number = 0;
+let callbacks: Record<number, BrightmodeCallback> = {};
+
+// Add a callback to be called when the brightmode changes.
+// Returns an id to be used with removeBrightmodeCallback().
+function addBightmodeCallback(callback: BrightmodeCallback): number {
+    let id = nextID++;
+    callbacks[id] = callback;
+    return id;
+}
+
+function removeBightmodeCallback(id: number) {
+    delete callbacks[id];
+}
+
 function initBrightmode(isLight: boolean | undefined = undefined) {
     if (isLight == null) {
         isLight = isSystemLightmode();
@@ -50,6 +67,10 @@ function setBrightmode(isLight: boolean) {
     }
 
     html.classList.remove('no-brightness-selection');
+
+    for (const callback of Object.values(callbacks)) {
+        callback(isLight);
+    }
 }
 
 function isSystemLightmode(): boolean {
@@ -74,6 +95,12 @@ function isDarkmode(): boolean {
 }
 
 export {
+    addBightmodeCallback,
+    removeBightmodeCallback,
+
     initBrightmode,
     setBrightmode,
+
+    isLightmode,
+    isDarkmode,
 }
