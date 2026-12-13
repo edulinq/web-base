@@ -237,7 +237,11 @@ function loadDirListing() {
         });
     };
 
-    let dirListing = new edq.render.dirlisting.CachedDirListing(DIR_LISTING_DIRS, DIR_LISTING_FILES, {root: '/', fileClickHandler: fileClickHandler});
+    let dirListing = new edq.render.dirlisting.CachedDirListing(DIR_LISTING_DIRS, DIR_LISTING_FILES, {
+        root: '/',
+        baseDir: '/a/b',
+        fileClickHandler: fileClickHandler
+    });
     dirListing.loadDir();
 
     container.replaceChildren(dirListing.element, resultsContainer);
@@ -246,17 +250,23 @@ function loadDirListing() {
 
 const DIR_LISTING_DIRS = {
     '/': [
-        new edq.render.dirlisting.Dirent('abc.txt', edq.render.dirlisting.DirentType.File),
-        new edq.render.dirlisting.Dirent('other-dir', edq.render.dirlisting.DirentType.Dir),
+        new edq.render.dirlisting.Dirent('a', edq.render.dirlisting.DirentType.Dir),
     ],
-    '/other-dir': [
+    '/a': [
+        new edq.render.dirlisting.Dirent('b', edq.render.dirlisting.DirentType.Dir),
+    ],
+    '/a/b': [
+        new edq.render.dirlisting.Dirent('c', edq.render.dirlisting.DirentType.Dir),
+        new edq.render.dirlisting.Dirent('abc.txt', edq.render.dirlisting.DirentType.File),
+    ],
+    '/a/b/c': [
         new edq.render.dirlisting.Dirent('foo.txt', edq.render.dirlisting.DirentType.File),
     ],
 };
 
 const DIR_LISTING_FILES = {
-    '/abc.txt': btoa("abc\n"),
-    '/other-dir/foo.txt': btoa("foo\n"),
+    '/a/b/abc.txt': btoa("abc\n"),
+    '/a/b/c/foo.txt': btoa("foo\n"),
 };
 
 function main() {

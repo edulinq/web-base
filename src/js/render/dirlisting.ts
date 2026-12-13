@@ -94,6 +94,10 @@ class DirListingOptions {
     // (but any server should not rely on this).
     root: paths.PosixPath = '';
 
+    // If supplied, this base dir will be used to shorten the displayed breadcrumb path.
+    // The shortening will be purely lexical.
+    baseDir: string | undefined = undefined;
+
     // The function to list a directory.
     listDirFunc: ListDirFunc | undefined = undefined;
 
@@ -140,6 +144,10 @@ class DirListing {
 
         this.options.root = paths.normalize(this.options.root);
 
+        if (this.options.baseDir != null) {
+            this.options.baseDir = paths.normalize(this.options.baseDir);
+        }
+
         this.dirsCache = {};
         this.filesCache = {};
 
@@ -155,7 +163,7 @@ class DirListing {
         let self = this;
 
         if (path == null) {
-            path = this.options.root;
+            path = this.options.baseDir ?? this.options.root;
         }
 
         this.renderDirents(path).then(function(body) {
@@ -170,13 +178,29 @@ class DirListing {
         let crumbs = document.createElement('div');
         crumbs.classList.add('breadcrumbs');
 
-        let parts = paths.split(path);
-        for (let i = 0; i < parts.length; i++) {
-            let subpath = paths.rawJoin(parts.slice(0, i + 1));
+        path = paths.normalize(path);
+        let replacedBaseDir = false;
+
+        if ((this.options.baseDir != null) && path.startsWith(this.options.baseDir)) {
+            // Use a unicode dot instead of period to make it look nicer (it will not be used in any path operations).
+            path = path.replace(this.options.baseDir, '•');
+            replacedBaseDir = true;
+        }
+
+        // Because the display path may have been reduced using the baseDir,
+        // we may need different places to hold what we are showing vs paths we are computing.
+        let displayParts = paths.split(path, false);
+        let joinParts = Array.from(displayParts);
+        if (replacedBaseDir) {
+            joinParts[0] = (this.options.baseDir as string);
+        }
+
+        for (let i = 0; i < displayParts.length; i++) {
+            let subpath = paths.rawJoin(joinParts.slice(0, i + 1));
 
             let crumb = document.createElement('span');
             crumb.classList.add('pointer');
-            crumb.textContent = parts[i];
+            crumb.textContent = displayParts[i];
 
             crumb.addEventListener('click', function(event) {
                 self.loadDir(subpath);
@@ -191,10 +215,19 @@ class DirListing {
     private async renderDirents(path: paths.PosixPath): Promise<HTMLElement> {
         let self = this;
 
+        path = paths.normalize(path);
+
         let body = document.createElement('div');
         body.classList.add('dirents');
 
-        for (const dirent of (await this.listDir(path))) {
+        let dirents = Array.from(await this.listDir(path));
+
+        // If we are not at root, add in a parent entry.
+        if (path !== this.options.root) {
+            dirents.unshift(new Dirent('..', DirentType.Dir));
+        }
+
+        for (const dirent of dirents) {
             let direntPath = paths.join(path, dirent.name);
             let icon = this.getIcon(dirent);
 
