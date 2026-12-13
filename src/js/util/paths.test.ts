@@ -3,7 +3,7 @@ import * as paths from './paths';
 describe("paths.normalize() base", function() {
     // [[input, expected], ...]
     const testCases: Array<[paths.PosixPath, paths.PosixPath]> = [
-        ['', ''],
+        ['', '.'],
         ['/', '/'],
         ['//', '/'],
 
@@ -18,6 +18,22 @@ describe("paths.normalize() base", function() {
         [' a', 'a'],
         ['a ', 'a'],
         ['\ta\n', 'a'],
+
+        ['.', '.'],
+        ['/.', '/'],
+        ['./.', '.'],
+        ['a/.', 'a'],
+        ['./a', 'a'],
+        ['a/./b', 'a/b'],
+        ['/a/./b', '/a/b'],
+
+        ['/a/..', '/'],
+        ['a/..', '.'],
+        ['/a/../b', '/b'],
+        ['/..', '/'],
+        ['/../a', '/a'],
+        ['..', '..'],
+        ['../a', '../a'],
     ];
 
     test.each(testCases)("'%s'", function(input, expected) {
@@ -91,7 +107,7 @@ describe("paths.isAbs() base", function() {
 describe("paths.join() base", function() {
     // [[base, other, expected], ...]
     const testCases: Array<[paths.PosixPath, Array<paths.PosixPath>, paths.PosixPath]> = [
-        ['', [''], ''],
+        ['', [''], '.'],
         ['/', [],  '/'],
 
         ['a', ['b'], 'a/b'],
@@ -114,7 +130,7 @@ describe("paths.join() base", function() {
 describe("paths.split() base", function() {
     // [[input, expected], ...]
     const testCases: Array<[paths.PosixPath, Array<string>]> = [
-        ['', ['']],
+        ['', ['.']],
         ['/', ['/']],
         ['//', ['/']],
 
@@ -135,7 +151,7 @@ describe("paths.split() base", function() {
 describe("paths.rawJoin() base", function() {
     // [[input, expected], ...]
     const testCases: Array<[Array<paths.PosixPath>, paths.PosixPath]> = [
-        [[''], ''],
+        [[''], '.'],
         [['/'], '/'],
         [['/', '/', '//'], '/'],
 
@@ -156,7 +172,7 @@ describe("paths.rawJoin() base", function() {
 describe("paths.splitExt() base", function() {
     // [[input, expected], ...]
     const testCases: Array<[string, [paths.PosixPath, string]]> = [
-        ['', ['', '']],
+        ['', ['.', '']],
         ['/', ['/', '']],
         ['a', ['a', '']],
 
@@ -169,9 +185,9 @@ describe("paths.splitExt() base", function() {
         ['a/b.txt', ['a/b', '.txt']],
         ['/a/b.txt', ['/a/b', '.txt']],
 
-        ['a/../b.txt', ['a/../b', '.txt']],
-        ['/a/./b.txt', ['/a/./b', '.txt']],
-        ['/a/../b.txt', ['/a/../b', '.txt']],
+        ['a/../b.txt', ['b', '.txt']],
+        ['/a/./b.txt', ['/a/b', '.txt']],
+        ['/a/../b.txt', ['/b', '.txt']],
 
         ['a.', ['a', '.']],
         ['.a.txt', ['.a', '.txt']],
