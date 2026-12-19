@@ -25,6 +25,8 @@ class FieldOptions {
     // Put the label before the inner input elements.
     labelBefore: boolean = true;
 
+    // TEST Description.
+
     // Put the error before the inner input elements.
     errorBefore: boolean = false;
 
@@ -75,13 +77,30 @@ abstract class Field {
     // The element reference for the container that houses any input elements and labels.
     element: HTMLElement;
 
-    constructor(options: FieldOptions = new FieldOptions()) {
+    constructor(options: FieldOptions = new FieldOptions(), setupArgs: any = undefined) {
         // A unique (within this system) ID for this instance.
         this.id = `edq-field-${Field.counter++}`;
 
         this.options = Object.assign(new FieldOptions(), options);
 
+        this.constructionSetup(setupArgs);
+
         this.element = this.createContainerElement();
+    }
+
+    // A chance for children to insert code between core construction (e.g., setting id and options),
+    // and constructing element (this.createContainerElement()).
+    constructionSetup(setupArgs: any) {
+    }
+
+    // Get the name of this field as a string.
+    // If the name is undefined, return an empty string.
+    getName(): string {
+        if (this.options.name == null) {
+            return '';
+        }
+
+        return this.options.name;
     }
 
     // Create the HTML element for the container of this field.
@@ -199,7 +218,8 @@ abstract class Field {
         return message;
     }
 
-    // If this field contains other names that may be used in getValues().
+    // Get all the names represented by this field.
+    // This should include the field's name and any other names that may be used in getValues().
     // Undefined/null names are not returned.
     getInnerNames(): Array<string> {
         if (this.options.name == null) {
@@ -263,27 +283,11 @@ class FieldSet {
         this.element = document.createElement('fieldset');
         this.element.classList.add('edq-fieldset');
 
-        let seenNames = new Set();
+        ensureFieldNames(fields, 'FieldSet');
+
         let children = [];
-
         for (const field of fields) {
-            let names = [field.options.name];
-            names.push(...field.getInnerNames());
-
-            for (const name of names) {
-                if (field.options.name == null) {
-                    console.error(field);
-                    throw new Error("Fields being passed to a FieldSet must have a name.");
-                }
-
-                if (seenNames.has(field.options.name)) {
-                    console.error(field);
-                    throw new Error(`Fields being passed to a FieldSet must have a unique name, name '${field.options.name}' already seen.`);
-                }
-
-                seenNames.add(field.options.name);
-                children.push(field.element);
-            }
+            children.push(field.element);
         }
 
         if (this.options.includeSubmitButton) {
@@ -359,10 +363,145 @@ class FieldSet {
     // Missing values will not be updated.
     setValues(values: Record<string, any>) {
         for (const field of this.fields) {
-            if (Object.hasOwn(values, field.options.name as string)) {
-                field.setValue(values[field.options.name as string]);
+            if (Object.hasOwn(values, field.getName())) {
+                field.setValue(values[field.getName()]);
             }
         }
+    }
+}
+
+enum FieldGroupingValuesStyle {
+    // Use a single top-level key (the grouping's name),
+    // and let the value be a dict with the member values keyed by the member names.
+    Inner = 'inner',
+
+    // Place the member key/values directly in the parent's dict.
+    Outer = 'outer',
+
+    // Place the member key/values directly in the parent's dict,
+    // but prefix the key with the grouping's name followed by a dot.
+    Append = 'append',
+}
+
+class FieldGroupingOptions extends FieldOptions {
+    // How to represent the values for during getValues().
+    valuesStyle: FieldGroupingValuesStyle = FieldGroupingValuesStyle.Inner;
+
+    // Allow this group to be collapsed.
+    collapse: boolean = false;
+
+    // If allowed to collapse, start collapsed.
+    startCollapsed: boolean = false;
+}
+
+// A collection of fields that acts like it's own field.
+// This is useful for grouping together a collection of related fields that may be collapsed together.
+// Although this is a Field, many of the standard options (like `required`) will not apply,
+// but instead those should be specified on the specific child/member fields.
+class FieldGrouping extends Field {
+    members: Array<Field> = [];
+
+    constructor(members: Array<Field>, options: FieldGroupingOptions = new FieldGroupingOptions()) {
+        options = Object.assign(new FieldGroupingOptions(), options);
+        super(options, members);
+
+        if (this.options.name == null) {
+            throw new Error('FieldGrouping must have a name.');
+        }
+
+        // Need to initialize both here and in constructionSetup().
+        this.members = members;
+
+        ensureFieldNames(members, 'FieldSet');
+    }
+
+    constructionSetup(setupArgs: any) {
+        super.constructionSetup(setupArgs);
+        this.members = setupArgs as Array<Field>;
+    }
+
+    setValue(value: any) {
+        let typedOptions = (this.options as FieldGroupingOptions);
+
+        // Note that the format from getValue() is used.
+        let baseValues = value as Record<string, any>;
+
+        for (const member of this.members) {
+            if (Object.hasOwn(baseValues, member.getName())) {
+                member.setValue(baseValues[member.getName()]);
+            }
+        }
+    }
+
+    getValues() {
+        let typedOptions = (this.options as FieldGroupingOptions);
+
+        let baseValues = {};
+        for (const member of this.members) {
+            baseValues = Object.assign(baseValues, member.getValues());
+        }
+
+        switch (typedOptions.valuesStyle) {
+            case (FieldGroupingValuesStyle.Inner):
+                return {
+                    [this.getName()]: baseValues,
+                };
+            case (FieldGroupingValuesStyle.Outer):
+                return baseValues
+            case (FieldGroupingValuesStyle.Append):
+                let newValues: Record<string, any> = {};
+                for (const [key, value] of Object.entries(baseValues)) {
+                    newValues[`${this.getName()}.${key}`] = value;
+                }
+                return newValues;
+            default:
+                throw new Error(`Unknown values style for FieldGrouping: '${typedOptions.valuesStyle}'.`);
+        }
+    }
+
+    getInnerNames() {
+        return Object.keys(this.getValues());
+    }
+
+    // TEST - Collapse
+    protected createInnerElements(): Array<HTMLElement> {
+        let fieldsContainer = document.createElement('fieldset');
+
+        for (const member of this.members) {
+            fieldsContainer.appendChild(member.element);
+        }
+
+        let container = document.createElement('div');
+        container.replaceChildren(fieldsContainer);
+
+        return [container];
+    }
+
+    protected getInnerValue(): any {
+        let values: Record<string, any> = {};
+
+        for (const member of this.members) {
+            values[member.getName()] = member.getValue();
+        }
+
+        return values;
+    }
+
+    protected validateInnerInput(onlyMessage: boolean): string | undefined {
+        let messages = [];
+
+        for (const member of this.members) {
+            let message = member.validateInput(false, onlyMessage);
+            if (message != null) {
+                messages.push(`${member.getName()}: ${message}`);
+            }
+        }
+
+        if (messages.length === 0) {
+            return undefined;
+        }
+
+        return messages.join('; ');
     }
 }
 
@@ -1121,6 +1260,27 @@ class FileField extends SimpleInputField {
     }
 }
 
+// Ensure that all the fields have a name, and raise if they don't.
+function ensureFieldNames(fields: Array<Field>, label: string) {
+    let seenNames = new Set();
+
+    for (const field of fields) {
+        if (field.options.name == null) {
+            console.error(field);
+            throw new Error(`Fields being passed to a ${label} must have a name.`);
+        }
+
+        for (const name of field.getInnerNames()) {
+            if (seenNames.has(name)) {
+                console.error(field);
+                throw new Error(`Fields being passed to a ${label} must have a unique name, name '${name}' already seen.`);
+            }
+
+            seenNames.add(name);
+        }
+    }
+}
+
 export {
     InputValidationFunction,
     InputExtractionFunc,
@@ -1130,6 +1290,10 @@ export {
     FieldOptions,
     Field,
     FieldSet,
+
+    FieldGroupingValuesStyle,
+    FieldGroupingOptions,
+    FieldGrouping,
 
     SimpleInputField,
 

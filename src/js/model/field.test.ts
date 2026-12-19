@@ -2,114 +2,200 @@ import * as field from './field';
 import * as timestamp from './timestamp';
 
 describe("field - construction base", function() {
-    // [[name, class, options, errorSubstring], ...]
-    const testCases: Array<[string, any, field.FieldOptions, string | undefined]> = [
+    // [[name, class, args, errorSubstring], ...]
+    const testCases: Array<[string, any, Array<any>, string | undefined]> = [
         [
             'TextField - Base',
             field.TextField,
-            {name: 'name'} as field.FieldOptions,
+            [{name: 'name'}],
             undefined,
         ],
+
         [
             'EmailField - Base',
             field.EmailField,
-            {name: 'name'} as field.FieldOptions,
+            [{name: 'name'}],
             undefined,
         ],
+
         [
             'PhoneNumberField - Base',
             field.PhoneNumberField,
-            {name: 'name'} as field.FieldOptions,
+            [{name: 'name'}],
             undefined,
         ],
+
         [
             'SecretField - Base',
             field.SecretField,
-            {name: 'name'} as field.FieldOptions,
+            [{name: 'name'}],
             undefined,
         ],
+
         [
             'TextAreaField - Base',
             field.TextAreaField,
-            {name: 'name'} as field.FieldOptions,
+            [{name: 'name'}],
             undefined,
         ],
+
         [
             'NumericField - Base',
             field.NumericField,
-            {name: 'name'} as field.FieldOptions,
+            [{name: 'name'}],
             undefined,
         ],
+
         [
             'IntegerField - Base',
             field.IntegerField,
-            {name: 'name'} as field.FieldOptions,
+            [{name: 'name'}],
             undefined,
         ],
+
         [
             'SliderField - Base',
             field.SliderField,
-            {name: 'name'} as field.FieldOptions,
+            [{name: 'name'}],
             undefined,
         ],
+
         [
             'DateField - Base',
             field.DateField,
-            {name: 'name'} as field.FieldOptions,
+            [{name: 'name'}],
             undefined,
         ],
+
         [
             'LocalDatetimeField - Base',
             field.LocalDatetimeField,
-            {name: 'name'} as field.FieldOptions,
+            [{name: 'name'}],
             undefined,
         ],
+
         [
             'TimeField - Base',
             field.TimeField,
-            {name: 'name'} as field.FieldOptions,
+            [{name: 'name'}],
             undefined,
         ],
+
         [
             'RadioField - Base',
             field.RadioField,
-            {name: 'name'} as field.FieldOptions,
+            [{name: 'name'}],
             undefined,
         ],
+
         [
             'CheckboxField - Base',
             field.CheckboxField,
-            {name: 'name'} as field.FieldOptions,
+            [{name: 'name'}],
             undefined,
         ],
-        [
-            'DropdownField - Base',
-            field.DropdownField,
-            {name: 'name'} as field.FieldOptions,
-            undefined,
-        ],
-        [
-            'FileField - Base',
-            field.FileField,
-            {name: 'name'} as field.FieldOptions,
-            undefined,
-        ],
-
         [
             'CheckboxField - Error - Mismatch Defaults',
             field.CheckboxField,
-            ({name: 'name', choices: {'a': 1, 'b': 2}, defaultValues: [9]} as unknown) as field.ChoiceFieldOptions,
+            [{name: 'name', choices: {'a': 1, 'b': 2}, defaultValues: [9]}],
             'Choice field has 1 default values, but only 0 were seen in the choices.',
+        ],
+
+        [
+            'DropdownField - Base',
+            field.DropdownField,
+            [{name: 'name'}],
+            undefined,
+        ],
+
+        [
+            'FileField - Base',
+            field.FileField,
+            [{name: 'name'}],
+            undefined,
+        ],
+
+        [
+            'FieldGrouping - Empty',
+            field.FieldGrouping,
+            [
+                [],
+                {name: 'name'},
+            ],
+            undefined,
+        ],
+        [
+            'FieldGrouping - Base',
+            field.FieldGrouping,
+            [
+                [
+                    new field.TextField({name: 'text'} as field.TextFieldOptions),
+                    new field.EmailField({name: 'email'} as field.TextFieldOptions),
+                ],
+                {name: 'grouping'},
+            ],
+            undefined,
+        ],
+        [
+            'FieldGrouping - Error - No Parent Name',
+            field.FieldGrouping,
+            [
+                [],
+                {},
+            ],
+            'FieldGrouping must have a name',
+        ],
+        [
+            'FieldGrouping - Error - No Child Name',
+            field.FieldGrouping,
+            [
+                [
+                    new field.TextField({} as field.TextFieldOptions),
+                    new field.EmailField({name: 'email'} as field.TextFieldOptions),
+                ],
+                {name: 'grouping'},
+            ],
+            'Fields being passed to a FieldSet must have a name',
+        ],
+        [
+            'FieldGrouping - Error - Dup Child Name',
+            field.FieldGrouping,
+            [
+                [
+                    new field.TextField({name: 'same'} as field.TextFieldOptions),
+                    new field.EmailField({name: 'same'} as field.TextFieldOptions),
+                ],
+                {name: 'grouping'},
+            ],
+            'Fields being passed to a FieldSet must have a unique name',
+        ],
+        [
+            'FieldGrouping - Error - Dup Name From Grouping',
+            field.FieldGrouping,
+            [
+                [
+                    new field.FieldGrouping(
+                        [
+                            new field.TextField({name: 'same'} as field.TextFieldOptions),
+                        ],
+                        {name: 'inner-grouping', valuesStyle: field.FieldGroupingValuesStyle.Outer} as field.FieldGroupingOptions,
+                    ),
+                    new field.TextField({name: 'same'} as field.TextFieldOptions),
+                    new field.EmailField({name: 'email'} as field.TextFieldOptions),
+                ],
+                {name: 'grouping'},
+            ],
+            'Fields being passed to a FieldSet must have a unique name',
         ],
     ];
 
-    test.each(testCases)("'%s'", function(name, cls, options, errorSubstring) {
+    test.each(testCases)("'%s'", function(name, cls, args, errorSubstring) {
         if (errorSubstring != null) {
             expect(function() {
-                new cls(options);
+                new cls(...args);
             }).toThrow(errorSubstring);
         } else {
-            expect(new cls(options)).toBeDefined();
+            expect(new cls(...args)).toBeDefined();
         }
     });
 });
@@ -409,6 +495,45 @@ describe("field - validateInput() base", function() {
             '',
             emptyFileInput.files,
             undefined,
+        ],
+
+        [
+            'FieldGrouping - Base',
+            new field.FieldGrouping(
+                [
+                    new field.TextField({name: 'text'} as field.TextFieldOptions),
+                ],
+                {name: 'grouping'} as field.FieldGroupingOptions,
+            ),
+            {'text': 'abc'},
+            {'text': 'abc'},
+            undefined,
+        ],
+        [
+            'FieldGrouping - Error - One Child',
+            new field.FieldGrouping(
+                [
+                    new field.EmailField({name: 'email'} as field.TextFieldOptions),
+                    new field.NumericField({name: 'number', min: 10} as field.NumericFieldOptions),
+                ],
+                {name: 'grouping'} as field.FieldGroupingOptions,
+            ),
+            {'email': 'abc', 'number': 10},
+            {'email': 'abc', 'number': 10},
+            'email: Constraints not satisfied',
+        ],
+        [
+            'FieldGrouping - Error - Two Children',
+            new field.FieldGrouping(
+                [
+                    new field.EmailField({name: 'email'} as field.TextFieldOptions),
+                    new field.NumericField({name: 'number', min: 10} as field.NumericFieldOptions),
+                ],
+                {name: 'grouping'} as field.FieldGroupingOptions,
+            ),
+            {'email': 'abc', 'number': 1},
+            {'email': 'abc', 'number': 1},
+            'email: Constraints not satisfied; number: Constraints not satisfied',
         ],
     ];
 
