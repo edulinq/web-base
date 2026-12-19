@@ -6,7 +6,7 @@ const MSECS_PER_HOURS: number = MSECS_PER_MINS * 60
 const MSECS_PER_DAYS: number = MSECS_PER_HOURS * 24
 
 // Use Sweden's locale because it looks nice.
-const DEFAUT_LOCALE: string = 'sv';
+const DEFAULT_LOCALE: string = 'sv';
 
 // Use a rare timezone for testing so that it will generally not align with either UTC or the developer's local.
 const TESTING_TIME_ZONE: string = 'Atlantic/South_Georgia';
@@ -60,7 +60,7 @@ function parse(text: string, forceLocalTZ: boolean = false, allowEmpty: boolean 
 function timestampToString(
         timestamp: Timestamp | string,
         pretty: boolean = false,
-        locale: string = DEFAUT_LOCALE,
+        locale: string = DEFAULT_LOCALE,
         timezone: string | undefined = undefined,
         ): string {
     const datetime = new Date(parseInt(timestamp.toString()));
@@ -81,7 +81,7 @@ function timestampToString(
 function datestampToString(
         timestamp: Timestamp | string,
         pretty: boolean = false,
-        locale: string = DEFAUT_LOCALE,
+        locale: string = DEFAULT_LOCALE,
         timezone: string | undefined = undefined,
         ): string {
     const datetime = new Date(parseInt(timestamp.toString()));
@@ -94,7 +94,7 @@ function datestampToString(
         return datetime.toLocaleDateString(locale, {timeZone: timezone});
     }
 
-    return datetime.toLocaleDateString(DEFAUT_LOCALE, {timeZone: timezone});
+    return datetime.toLocaleDateString(DEFAULT_LOCALE, {timeZone: timezone});
 }
 
 // Find timestamps within some text and replace them with the pretty version.
@@ -102,7 +102,7 @@ function datestampToString(
 function embededTimestampsToString(
         text: any,
         pretty: boolean = false,
-        locale: string = DEFAUT_LOCALE,
+        locale: string = DEFAULT_LOCALE,
         timezone: string | undefined = undefined,
         ): string {
     if (text == null) {
@@ -116,13 +116,22 @@ function embededTimestampsToString(
     });
 }
 
+// A utility to get the local timezone.
+function getLocalTimezone(): string {
+    if (testing.runtime.isTestingMode()) {
+        return TESTING_TIME_ZONE;
+    }
+
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 export {
     MSECS_PER_SECS,
     MSECS_PER_MINS,
     MSECS_PER_HOURS,
     MSECS_PER_DAYS,
 
-    DEFAUT_LOCALE,
+    DEFAULT_LOCALE,
 
     Timestamp,
 
@@ -132,4 +141,6 @@ export {
     embededTimestampsToString,
     timestampToString,
     datestampToString,
+
+    getLocalTimezone,
 }
