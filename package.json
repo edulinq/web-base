@@ -39,7 +39,7 @@
         "rootDir": ".test-build",
         "transform": {},
         "verbose": true,
-        "setupFilesAfterEnv": [
+        "setupFiles": [
             "<rootDir>/testing/setup.js"
         ]
     }

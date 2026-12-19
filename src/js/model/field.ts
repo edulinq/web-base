@@ -1,4 +1,4 @@
-import * as timestamp from './timestamp'
+import * as timestamp from './timestamp';
 
 // A custom function for validating input values.
 // Return the error message, or undefined if there is no error.
@@ -156,6 +156,11 @@ abstract class Field {
     // Get all values represented by this field.
     // By default, this will just be the value returned by getValue() keyed by the field's name.
     // Undefined/null names are not returned.
+    //
+    // While getValue() returns a single value the field wants to supply,
+    // getValues() returns all values the fields wants to represent along with the keys that should be used to represent them.
+    // This plays an important role in container classes (e.g., FieldSet and FieldGrouping),
+    // since they provided keys will be used at the parent level.
     getValues(): Record<string, any> {
         if (this.options.name == null) {
             return {};
@@ -203,6 +208,10 @@ abstract class Field {
 
         return [this.options.name];
     }
+
+    // Set the value (all the way to the DOM-level) for this field.
+    // The value passed in should match the value returned from getValue().
+    abstract setValue(value: any): void;
 
     // Create inner HTML elements (not the container or label).
     protected abstract createInnerElements(): Array<HTMLElement>;
@@ -334,15 +343,26 @@ class FieldSet {
         return messages;
     }
 
-    // Get a mapping of each field's name to their value.
+    // Get a mapping of each field's name to their value(s).
+    // Note that Field.getValue() will be used to decide key/value pairs.
     getValues(): Record<string, any> {
         let result: Record<string, any> = {};
         for (const field of this.fields) {
-            // Note that names have already been validated.
-            result[(field.options.name as string)] = field.getValue();
+            result = Object.assign(result, field.getValues());
         }
 
         return result;
+    }
+
+    // Set all the values for each field.
+    // The values passed in should match the ones returned from getValues().
+    // Missing values will not be updated.
+    setValues(values: Record<string, any>) {
+        for (const field of this.fields) {
+            if (Object.hasOwn(values, field.options.name as string)) {
+                field.setValue(values[field.options.name as string]);
+            }
+        }
     }
 }
 
@@ -384,6 +404,10 @@ abstract class SimpleInputField extends Field {
         this.finalizeInput(element);
 
         return [element];
+    }
+
+    setValue(value: any) {
+        this.getElement().value = value;
     }
 
     protected getElement(): HTMLInputElement {
@@ -592,6 +616,8 @@ class NumericField extends SimpleInputField {
 
         if (typedOptions.step != null) {
             element.step = typedOptions.step.toString();
+        } else {
+            element.step = 'any';
         }
     }
 
@@ -674,6 +700,10 @@ class DateField extends SimpleInputField {
         }
     }
 
+    setValue(value: any): void {
+        super.setValue(timestamp.datestampToString(value, false, timestamp.DEFAULT_LOCALE, timestamp.getLocalTimezone()));
+    }
+
     protected getInnerValue(): any {
         let typedOptions = (this.options as DateFieldOptions);
         return timestamp.parse(super.getInnerValue(), typedOptions.localTimezone);
@@ -702,8 +732,16 @@ class LocalDatetimeField extends SimpleInputField {
         }
     }
 
+    setValue(value: any): void {
+        // The datetime-local input type wants a very specific format:
+        // https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Date_and_time_formats#local_date_and_time_strings
+        let textValue = timestamp.timestampToString(value, true, timestamp.DEFAULT_LOCALE, timestamp.getLocalTimezone()).replace(' ', 'T');
+
+        super.setValue(textValue);
+    }
+
     protected getInnerValue(): any {
-        return timestamp.parse(super.getInnerValue());
+        return timestamp.parse(super.getInnerValue(), true);
     }
 }
 
@@ -733,6 +771,8 @@ class TimeField extends SimpleInputField {
         if (typedOptions.max != null) {
             element.max = typedOptions.max;
         }
+
+        element.step = 'any';
     }
 
     protected getInnerValue(): any {
@@ -904,6 +944,13 @@ class RadioField extends InputChoiceField {
         return 'radio';
     }
 
+    setValue(value: any): void {
+        let typedOptions = (this.options as ChoiceFieldOptions);
+        for (const choice of this.element.querySelectorAll<HTMLInputElement>(`input[type="radio"]`)) {
+            choice.checked = (typedOptions.choices[choice.dataset.label as string] === value);
+        }
+    }
+
     protected getInnerValue(): any {
         for (const [key, value] of Object.entries(this.getChecked())) {
             return value;
@@ -922,6 +969,13 @@ class CheckboxField extends InputChoiceField {
 
     protected getInputType(): string {
         return 'checkbox';
+    }
+
+    setValue(value: any): void {
+        let typedValue = value as Record<string, any>;
+        for (const choice of this.element.querySelectorAll<HTMLInputElement>(`input[type="checkbox"]`)) {
+            choice.checked = (Object.hasOwn(typedValue, choice.dataset.label as string));
+        }
     }
 
     protected getInnerValue(): any {
@@ -968,6 +1022,7 @@ class DropdownField extends ChoiceField {
             let choice = document.createElement('option') as HTMLOptionElement;
             choice.value = value;
             choice.textContent = labelText;
+            choice.dataset.label = labelText;
 
             if (typedOptions.defaultValues.includes(value)) {
                 choice.selected = true;
@@ -993,15 +1048,36 @@ class DropdownField extends ChoiceField {
         return undefined;
     }
 
+    setValue(value: any): void {
+        let typedOptions = (this.options as ChoiceFieldOptions);
+
+        let select = this.element.querySelector<HTMLSelectElement>('select') as HTMLSelectElement;
+        select.selectedIndex = 0;
+
+        for (let index = 0; index < select.options.length; index++) {
+            if (value === typedOptions.choices[select.options[index].dataset.label as string]) {
+                select.selectedIndex = index;
+                break;
+            }
+        }
+    }
+
     protected getInnerValue(): any {
         let typedOptions = (this.options as DropdownFieldOptions);
 
-        let rawValue = this.element.querySelector<HTMLSelectElement>('select')?.value;
-        if (rawValue === typedOptions.undefinedValue) {
+        let select = this.element.querySelector<HTMLSelectElement>('select') as HTMLSelectElement;
+
+        let choice = select.options[select.selectedIndex]
+        if (choice == null) {
             return undefined;
         }
 
-        return rawValue;
+        let value = typedOptions.choices[choice.dataset.label as string];
+        if (value === typedOptions.undefinedValue) {
+            return undefined;
+        }
+
+        return value;
     }
 }
 

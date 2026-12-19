@@ -133,6 +133,9 @@ export {
 
     DEFAULT_LOCALE,
 
+    TESTING_TIME_ZONE,
+    TESTING_TIME_ZONE_OFFSET_MINS,
+
     Timestamp,
 
     now,

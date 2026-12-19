@@ -4,6 +4,4 @@ function init() {
     runtime.setTestingMode(true);
 }
 
-beforeAll(function() {
-    init();
-});
+init();
