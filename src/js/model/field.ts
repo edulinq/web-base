@@ -137,6 +137,7 @@ abstract class Field {
         return element;
     }
 
+    // Get the value of this field.
     getValue(): any {
         let value: any = undefined;
         if (this.options.inputExtractionFunc != null) {
@@ -150,6 +151,19 @@ abstract class Field {
         }
 
         return value;
+    }
+
+    // Get all values represented by this field.
+    // By default, this will just be the value returned by getValue() keyed by the field's name.
+    // Undefined/null names are not returned.
+    getValues(): Record<string, any> {
+        if (this.options.name == null) {
+            return {};
+        }
+
+        return {
+            [this.options.name]: this.getValue(),
+        }
     }
 
     // Validate the current input for this field and return any validation error message.
@@ -178,6 +192,16 @@ abstract class Field {
         }
 
         return message;
+    }
+
+    // If this field contains other names that may be used in getValues().
+    // Undefined/null names are not returned.
+    getInnerNames(): Array<string> {
+        if (this.options.name == null) {
+            return [];
+        }
+
+        return [this.options.name];
     }
 
     // Create inner HTML elements (not the container or label).
@@ -234,18 +258,23 @@ class FieldSet {
         let children = [];
 
         for (const field of fields) {
-            if (field.options.name == null) {
-                console.error(field);
-                throw new Error("Fields being passed to a FieldSet must have a name.");
-            }
+            let names = [field.options.name];
+            names.push(...field.getInnerNames());
 
-            if (seenNames.has(field.options.name)) {
-                console.error(field);
-                throw new Error(`Fields being passed to a FieldSet must have a unique name, name '${field.options.name}' already seen.`);
-            }
+            for (const name of names) {
+                if (field.options.name == null) {
+                    console.error(field);
+                    throw new Error("Fields being passed to a FieldSet must have a name.");
+                }
 
-            seenNames.add(field.options.name);
-            children.push(field.element);
+                if (seenNames.has(field.options.name)) {
+                    console.error(field);
+                    throw new Error(`Fields being passed to a FieldSet must have a unique name, name '${field.options.name}' already seen.`);
+                }
+
+                seenNames.add(field.options.name);
+                children.push(field.element);
+            }
         }
 
         if (this.options.includeSubmitButton) {
@@ -1028,10 +1057,13 @@ export {
 
     SimpleInputField,
 
+    TextFieldOptions,
     TextField,
     EmailField,
     PhoneNumberField,
+    SecretFieldOptions,
     SecretField,
+    TextAreaFieldOptions,
     TextAreaField,
 
     NumericFieldOptions,
@@ -1048,9 +1080,11 @@ export {
 
     ChoiceFieldOptions,
     ChoiceField,
+    InputChoiceFieldOptions,
     InputChoiceField,
     RadioField,
     CheckboxField,
+    DropdownFieldOptions,
     DropdownField,
 
     FileFieldOptions,
