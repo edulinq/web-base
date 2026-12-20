@@ -61,6 +61,12 @@
     gap: 0.25rem;
 }
 
+.edq-field-fieldgrouping > .body {
+    border-left-color: var(--color-active-outline);
+    border-left-width: 4px;
+    border-left-style: solid;
+}
+
 .edq-field-fieldgrouping > label .collapse-control {
     margin-left: 1em;
     vertical-align: middle;
