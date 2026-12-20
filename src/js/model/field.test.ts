@@ -178,7 +178,7 @@ describe("field - construction base", function() {
                         [
                             new field.TextField({name: 'same'} as field.TextFieldOptions),
                         ],
-                        {name: 'inner-grouping', valuesStyle: field.FieldGroupingValuesStyle.Outer} as field.FieldGroupingOptions,
+                        {name: 'inner-grouping', outputStyle: field.FieldGroupingOutputStyle.Outer} as field.FieldGroupingOptions,
                     ),
                     new field.TextField({name: 'same'} as field.TextFieldOptions),
                     new field.EmailField({name: 'email'} as field.TextFieldOptions),

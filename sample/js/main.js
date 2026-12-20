@@ -371,6 +371,16 @@ const inputFields = [
 
     new edq.model.field.FileField({name: 'basic-file', label: 'Basic File'}),
     new edq.model.field.FileField({name: 'multiple-image-file', label: 'Multiple Image Files', multiple: true, allowedTypes: 'image/*'}),
+
+    new edq.model.field.FieldGrouping([
+        new edq.model.field.TextField({name: 'basic-text', label: 'Basic Text', placeholder: 'Placeholder Text'}),
+        new edq.model.field.TextField({name: 'required-text', label: 'Required Text', required: true, placeholder: 'Required Text'}),
+    ], {name: 'basic-grouping', label: 'Basic Grouping'}),
+
+    new edq.model.field.FieldGrouping([
+        new edq.model.field.TextField({name: 'collapsible-grouping-basic-text', label: 'Basic Text', placeholder: 'Placeholder Text'}),
+        new edq.model.field.TextField({name: 'collapsible-grouping-required-text', label: 'Required Text', required: true, placeholder: 'Required Text'}),
+    ], {name: 'collapsible-grouping', label: 'Collapsible Grouping', collapse: true, outputStyle: 'outer'}),
 ];
 
 const linkCards = [

@@ -60,3 +60,16 @@
     flex-direction: row;
     gap: 0.25rem;
 }
+
+.edq-field-fieldgrouping > label .collapse-control {
+    margin-left: 1em;
+    vertical-align: middle;
+}
+
+.edq-field-fieldgrouping > .body > fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+
+    margin: 0.5em 1em;
+}

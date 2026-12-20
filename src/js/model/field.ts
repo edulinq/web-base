@@ -1,3 +1,4 @@
+import * as icons from '../render/icons';
 import * as timestamp from './timestamp';
 
 // A custom function for validating input values.
@@ -116,6 +117,8 @@ abstract class Field {
                 labelElement.innerHTML += ' <span class="required">*</span>'
             }
 
+            this.finalizeLabel(labelElement);
+
             if (this.options.labelBefore) {
                 children.unshift(labelElement);
             } else {
@@ -154,6 +157,11 @@ abstract class Field {
         element.replaceChildren(...children);
 
         return element;
+    }
+
+    // Allow children to many any adjustments to the field's label.
+    protected finalizeLabel(labelElement: HTMLElement): HTMLElement {
+        return labelElement;
     }
 
     // Get the value of this field.
@@ -370,7 +378,7 @@ class FieldSet {
     }
 }
 
-enum FieldGroupingValuesStyle {
+enum FieldGroupingOutputStyle {
     // Use a single top-level key (the grouping's name),
     // and let the value be a dict with the member values keyed by the member names.
     Inner = 'inner',
@@ -385,7 +393,7 @@ enum FieldGroupingValuesStyle {
 
 class FieldGroupingOptions extends FieldOptions {
     // How to represent the values for during getValues().
-    valuesStyle: FieldGroupingValuesStyle = FieldGroupingValuesStyle.Inner;
+    outputStyle: FieldGroupingOutputStyle = FieldGroupingOutputStyle.Inner;
 
     // Allow this group to be collapsed.
     collapse: boolean = false;
@@ -398,6 +406,7 @@ class FieldGroupingOptions extends FieldOptions {
 // This is useful for grouping together a collection of related fields that may be collapsed together.
 // Although this is a Field, many of the standard options (like `required`) will not apply,
 // but instead those should be specified on the specific child/member fields.
+// Groupings does not support validation functions on the parent fields (but children may still have validation functions).
 class FieldGrouping extends Field {
     members: Array<Field> = [];
 
@@ -418,6 +427,46 @@ class FieldGrouping extends Field {
     constructionSetup(setupArgs: any) {
         super.constructionSetup(setupArgs);
         this.members = setupArgs as Array<Field>;
+    }
+
+    protected finalizeLabel(labelElement: HTMLElement): HTMLElement {
+        labelElement = super.finalizeLabel(labelElement);
+
+        let typedOptions = (this.options as FieldGroupingOptions);
+        if (!typedOptions.collapse) {
+            return labelElement;
+        }
+
+        // Add in a collapse/expand icons.
+
+        let self = this;
+
+        let collapseIcon = icons.getElement('collapse', undefined, ['icon-button', 'collapse-control']);
+        collapseIcon.addEventListener('click', function(event) {
+            let body = self.element.querySelector<HTMLElement>('.body') as HTMLInputElement;
+            body.classList.add('collapse');
+            collapseIcon.classList.add('hidden');
+            expandIcon.classList.remove('hidden');
+        });
+
+        let expandIcon = icons.getElement('expand', undefined, ['icon-button', 'collapse-control']);
+        expandIcon.addEventListener('click', function(event) {
+            let body = self.element.querySelector<HTMLElement>('.body') as HTMLInputElement;
+            body.classList.remove('collapse');
+            expandIcon.classList.add('hidden');
+            collapseIcon.classList.remove('hidden');
+        });
+
+        if (typedOptions.startCollapsed) {
+            collapseIcon.classList.add('hidden');
+        } else {
+            expandIcon.classList.add('hidden');
+        }
+
+        labelElement.appendChild(collapseIcon);
+        labelElement.appendChild(expandIcon);
+
+        return labelElement;
     }
 
     setValue(value: any) {
@@ -441,21 +490,21 @@ class FieldGrouping extends Field {
             baseValues = Object.assign(baseValues, member.getValues());
         }
 
-        switch (typedOptions.valuesStyle) {
-            case (FieldGroupingValuesStyle.Inner):
+        switch (typedOptions.outputStyle) {
+            case (FieldGroupingOutputStyle.Inner):
                 return {
                     [this.getName()]: baseValues,
                 };
-            case (FieldGroupingValuesStyle.Outer):
+            case (FieldGroupingOutputStyle.Outer):
                 return baseValues
-            case (FieldGroupingValuesStyle.Append):
+            case (FieldGroupingOutputStyle.Append):
                 let newValues: Record<string, any> = {};
                 for (const [key, value] of Object.entries(baseValues)) {
                     newValues[`${this.getName()}.${key}`] = value;
                 }
                 return newValues;
             default:
-                throw new Error(`Unknown values style for FieldGrouping: '${typedOptions.valuesStyle}'.`);
+                throw new Error(`Unknown values output style for FieldGrouping: '${typedOptions.outputStyle}'.`);
         }
     }
 
@@ -463,16 +512,24 @@ class FieldGrouping extends Field {
         return Object.keys(this.getValues());
     }
 
-    // TEST - Collapse
     protected createInnerElements(): Array<HTMLElement> {
-        let fieldsContainer = document.createElement('fieldset');
+        let typedOptions = (this.options as FieldGroupingOptions);
 
+        let fieldsContainer = document.createElement('fieldset');
         for (const member of this.members) {
             fieldsContainer.appendChild(member.element);
         }
 
         let container = document.createElement('div');
+        container.classList.add('body');
         container.replaceChildren(fieldsContainer);
+
+        if (typedOptions.collapse) {
+            container.classList.add('collapsible');
+            if (typedOptions.startCollapsed) {
+                container.classList.add('collapse');
+            }
+        }
 
         return [container];
     }
@@ -487,11 +544,11 @@ class FieldGrouping extends Field {
         return values;
     }
 
-    protected validateInnerInput(onlyMessage: boolean): string | undefined {
+    validateInput(ignoreExternalFunc: boolean = false, onlyMessage: boolean = false): string | undefined {
         let messages = [];
 
         for (const member of this.members) {
-            let message = member.validateInput(false, onlyMessage);
+            let message = member.validateInput(ignoreExternalFunc, onlyMessage);
             if (message != null) {
                 messages.push(`${member.getName()}: ${message}`);
             }
@@ -502,6 +559,10 @@ class FieldGrouping extends Field {
         }
 
         return messages.join('; ');
+    }
+
+    protected validateInnerInput(onlyMessage: boolean): string | undefined {
+        throw new Error("FieldGrouping should not use validateInnerInput(), use validateInput() instead.");
     }
 }
 
@@ -1291,7 +1352,7 @@ export {
     Field,
     FieldSet,
 
-    FieldGroupingValuesStyle,
+    FieldGroupingOutputStyle,
     FieldGroupingOptions,
     FieldGrouping,
 

@@ -12,3 +12,13 @@ html body .hidden {
 .pointer {
     cursor: pointer;
 }
+
+.collapse {
+    transition: max-height 0.125s;
+    max-height: 0 !important;
+    overflow: hidden !important;
+}
+
+.collapsible {
+    max-height: 100svh;
+}
