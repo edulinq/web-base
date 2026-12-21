@@ -21,15 +21,31 @@ class FieldOptions {
     name: string | undefined = undefined;
 
     // An optional label for the input.
+    // Although optional, labels carry with them important functionality for things like:
+    // showing that a field is required, having a place to mark a grouping as collapsible, and a place to put a tooltip icon.
+    // It is strongly suggested to use a label.
     label: string | undefined = undefined;
 
-    // Put the label before the inner input elements.
-    labelBefore: boolean = true;
+    // The ordering value for the label.
+    // The lower the value, the earlier the element is located.
+    // The fields core elements (where input happens) is always at value 0 (zero).
+    // Negative values are allowed.
+    // A undefined/null value indicates that the element should be left out.
+    labelOrdering: number | undefined = -10;
 
-    // TEST Description.
+    // A textual description of this field shown to the user.
+    description: string | undefined = undefined;
 
-    // Put the error before the inner input elements.
-    errorBefore: boolean = false;
+    // The ordering value for the field description.
+    // See `labelOrdering` for a discussion of what this value means.
+    descriptionOrdering: number | undefined = -5;
+
+    // Include the description as a tooltip instead of a normal label.
+    descriptionTooltip: boolean = false;
+
+    // The ordering value for the field error.
+    // See `labelOrdering` for a discussion of what this value means.
+    errorOrdering: number | undefined = 10;
 
     // Validate this field when it loses focus.
     validateOnFocusOut: boolean = true;
@@ -106,35 +122,33 @@ abstract class Field {
 
     // Create the HTML element for the container of this field.
     protected createContainerElement(): HTMLElement {
-        let children = this.createInnerElements();
-
+        let labelElement = undefined;
         if (this.options.label != null) {
-            let labelElement = document.createElement('label');
+            labelElement = document.createElement('label');
             labelElement.htmlFor = this.id;
             labelElement.innerText = this.options.label;
+
+            if ((this.options.description != null) && this.options.descriptionTooltip) {
+                let tooltipElement = icons.getElement('c-question', this.options.description, ['tooltip']);
+                labelElement.appendChild(tooltipElement);
+            }
 
             if (this.options.required) {
                 labelElement.innerHTML += ' <span class="required">*</span>'
             }
 
             this.finalizeLabel(labelElement);
+        }
 
-            if (this.options.labelBefore) {
-                children.unshift(labelElement);
-            } else {
-                children.push(labelElement);
-            }
+        let descriptionElement = undefined;
+        if ((this.options.description != null) && !this.options.descriptionTooltip) {
+            descriptionElement = document.createElement('label');
+            descriptionElement.innerText = this.options.description;
         }
 
         let errorElement = document.createElement('div');
         errorElement.classList.add('error-message');
         errorElement.classList.add('hidden');
-
-        if (this.options.errorBefore) {
-            children.unshift(errorElement);
-        } else {
-            children.push(errorElement);
-        }
 
         let element = document.createElement('div');
         element.classList.add('edq-field');
@@ -154,9 +168,45 @@ abstract class Field {
             });
         }
 
-        element.replaceChildren(...children);
+        let orderedChildren = this.orderContainerElements(this.createInnerElements(), labelElement, descriptionElement, errorElement);
+        element.replaceChildren(...orderedChildren);
 
         return element;
+    }
+
+    // Order all the elements that go into a main field container element.
+    // All moveable elements are given a numeric ordering value in the options (the inner elements always has a 0 value).
+    // Existing elements are simply sorted (in ascending order) according to those values.
+    protected orderContainerElements(
+            innerElements: Array<HTMLElement>,
+            labelElement: HTMLElement | undefined,
+            descriptionElement: HTMLElement | undefined,
+            errorElement: HTMLElement | undefined,
+            ): Array<HTMLElement> {
+        let orderingElements: Array<[number, HTMLElement]> = [];
+
+        // Note the Array.sort() is stable, so ordering within child elements is fine.
+        for (const innerElement of innerElements) {
+            orderingElements.push([0, innerElement]);
+        }
+
+        let pairs: Array<[number | undefined, HTMLElement | undefined]> = [
+            [this.options.labelOrdering, labelElement],
+            [this.options.descriptionOrdering, descriptionElement],
+            [this.options.errorOrdering, errorElement],
+        ];
+
+        for (const [value, element] of pairs) {
+            if ((element != null) && (value != null)) {
+                orderingElements.push([value, element]);
+            }
+        }
+
+        orderingElements.sort(function(a, b) {
+            return a[0] - b[0];
+        });
+
+        return orderingElements.map(([value, element]) => element);
     }
 
     // Allow children to many any adjustments to the field's label.

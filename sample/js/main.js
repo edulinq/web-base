@@ -306,9 +306,12 @@ const codeBlocks = {
 };
 
 const inputFields = [
-    new edq.model.field.TextField({name: 'basic-text', label: 'Basic Text', placeholder: 'Placeholder Text'}),
-    new edq.model.field.TextField({name: 'required-text', label: 'Required Text', required: true, placeholder: 'Required Text'}),
-    new edq.model.field.TextField({name: 'default-text', label: 'Default Text', defaultValue: 'Some Default Value', placeholder: 'Default Text'}),
+    new edq.model.field.TextField({name: 'basic-text', label: 'Basic Text', placeholder: 'Placeholder Text',
+        description: 'This field also has a description.'}),
+    new edq.model.field.TextField({name: 'required-text', label: 'Required Text', required: true, placeholder: 'Required Text',
+        description: 'This field also has a description inside a tooltip.', descriptionTooltip: true}),
+    new edq.model.field.TextField({name: 'default-text', label: 'Default Text', defaultValue: 'Some Default Value', placeholder: 'Default Text',
+        description: 'This field has a description above the input.', descriptionOrdering: -5}),
 
     new edq.model.field.TextAreaField({name: 'basic-textarea', label: 'Basic Text Area', placeholder: 'Placeholder Text'}),
     new edq.model.field.TextAreaField({name: 'tall-textarea', label: 'Tall Text Area', rows: 10}),
