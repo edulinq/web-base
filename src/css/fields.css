@@ -17,6 +17,14 @@
     color: var(--color-active-error-text);
 }
 
+.edq-field label.description {
+    font-style: italic;
+}
+
+.edq-field .tooltip {
+    cursor: help;
+}
+
 .edq-field input:invalid.touched {
     border-color: var(--color-active-error-text);
 }

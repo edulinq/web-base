@@ -143,6 +143,7 @@ abstract class Field {
         let descriptionElement = undefined;
         if ((this.options.description != null) && !this.options.descriptionTooltip) {
             descriptionElement = document.createElement('label');
+            descriptionElement.classList.add('description');
             descriptionElement.innerText = this.options.description;
         }
 
