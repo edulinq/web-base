@@ -410,15 +410,12 @@ function setNotFound(handler: RoutingHandler): RoutingHandler {
 // Create a handler that will call route with a different path.
 function makeRedirectHandler(target: string, keepParams: boolean = true): RoutingHandler {
     return function(request: RoutingRequest) {
-        request = structuredClone(request);
-
-        request.path = target;
-
-        if (!keepParams) {
-            request.params = {};
+        let params = {};
+        if (keepParams) {
+            params = request.params;
         }
 
-        route(request);
+        route(new RoutingRequest(target, params));
     };
 }
 
